@@ -15,21 +15,22 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 # =========================================================
 
 # Load vocab & max_len (NEXT WORD)
-with open("vocab.pkl", "rb") as f:
+with open("vocab_large.pkl", "rb") as f:
     vocab_next = pickle.load(f)
 
-with open("max_len.pkl", "rb") as f:
+with open("max_len_large.pkl", "rb") as f:
     max_len_next = pickle.load(f)
 PAD_IDX = vocab_next["<pad>"]
 # Load checkpoint FIRST
-ckpt_next = torch.load("next_word.pth", map_location=device)
-ckpt_vocab_size = ckpt_next["embedding.weight"].shape[0]
+ckpt_next = torch.load("next_large_word.pth", map_location=device)
+vocab_size  = len(vocab_next)
+# ckpt_vocab_size = ckpt_next["embedding.weight"].shape[0] #no of rows in enbedding vector ko weight
 
-# Trim vocab to checkpoint vocab size (prevents crash)
-if len(vocab_next) != ckpt_vocab_size:
-    print(f"[WARN] Next-word vocab mismatch. "
-          f"Using first {ckpt_vocab_size} tokens.")
-    vocab_next = dict(list(vocab_next.items())[:ckpt_vocab_size])
+# # Trim vocab to checkpoint vocab size (prevents crash)
+# if len(vocab_next) != ckpt_vocab_size:
+#     print(f"[WARN] Next-word vocab mismatch. "
+#           f"Using first {ckpt_vocab_size} tokens.")
+#     vocab_next = dict(list(vocab_next.items())[:ckpt_vocab_size])
 
 index_to_word = {v: k for k, v in vocab_next.items()}
 
@@ -45,7 +46,7 @@ class LSTMNextWord(nn.Module):
         _, (h_n, _) = self.lstm(x)
         return self.fc(h_n[-1])
 
-model_next = LSTMNextWord(ckpt_vocab_size).to(device)
+model_next = LSTMNextWord(vocab_size).to(device)
 model_next.load_state_dict(ckpt_next)
 model_next.eval()
 
